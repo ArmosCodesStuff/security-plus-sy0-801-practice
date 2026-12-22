@@ -176,6 +176,7 @@ function render(){
     <button class="sec flag ${x.flag?"on":""}" id="flag">${x.flag?"Flagged":"Flag for review"}</button>
     <button class="sec" id="fin" style="margin-left:auto">Finish test</button>
    </div>
+   ${T.confirm?`<div class="expl" style="border-color:var(--warn)"><b>Finish the test?</b> ${T.qs.filter(a=>!a.sel.length).length} unanswered, ${T.qs.filter(a=>a.flag).length} flagged.<div class="btns"><button id="finyes">Yes, finish and see results</button><button class="sec" id="finno">Keep going</button></div></div>`:""}
   </div>
   <div class="card"><div class="mut">Question navigator (underline = flagged)</div><div class="nav">${T.qs.map((a,j)=>`<b data-j="${j}" class="${j===T.i?"cur ":""}${a.sel.length?"ans ":""}${a.flag?"fl ":""}${a.done&&T.instant?(isRight(a)?"ok":"no"):""}">${j+1}</b>`).join("")}</div></div>`;
   app.querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
@@ -188,10 +189,8 @@ function render(){
   $("#prev").onclick=()=>go(T.i-1); $("#next").onclick=()=>go(T.i+1);
   $("#flag").onclick=()=>{x.flag=!x.flag;render();};
   const sub=$("#sub"); if(sub) sub.onclick=()=>{x.done=true;render();};
-  $("#fin").onclick=()=>{
-    const un=T.qs.filter(a=>!a.sel.length).length, fl=T.qs.filter(a=>a.flag).length;
-    if(confirm(`Finish the test? ${un} unanswered, ${fl} flagged.`)) finish();
-  };
+  $("#fin").onclick=()=>{ T.confirm=true; render(); };
+  const fy=$("#finyes"); if(fy){ fy.onclick=()=>{ T.confirm=false; finish(); }; $("#finno").onclick=()=>{ T.confirm=false; render(); }; }
   app.querySelectorAll(".nav b").forEach(b=>b.onclick=()=>go(+b.dataset.j));
 }
 
@@ -213,7 +212,7 @@ function finish(){
    <div class="btns" style="margin:0 0 8px"><select id="rf"><option value="all">All questions</option><option value="wrong">Incorrect only</option><option value="flag">Flagged only</option><option value="skip">Unanswered only</option></select></div>
    <div id="rev"></div></div>`;
   $("#again").onclick=setup;
-  $("#retry").onclick=()=>{ const miss=T.qs.filter(x=>!isRight(x)); if(!miss.length){alert("Nothing missed.");return;}
+  $("#retry").onclick=()=>{ const miss=T.qs.filter(x=>!isRight(x)); if(!miss.length){ $("#retry").textContent="Nothing missed"; $("#retry").disabled=true; return; }
     const old=T; T={qs:shuffle(miss.map(x=>({q:x.q,order:shuffle(x.q.options.map((_,i)=>i)),sel:[],done:false,flag:false}))),i:0,instant:old.instant,end:0,finished:false}; render(); };
   const draw=()=>{ const f=$("#rf").value;
     $("#rev").innerHTML = T.qs.map((x,j)=>({x,j})).filter(({x})=> f==="all"||(f==="wrong"&&!isRight(x))||(f==="flag"&&x.flag)||(f==="skip"&&!x.sel.length)).map(({x,j})=>{
